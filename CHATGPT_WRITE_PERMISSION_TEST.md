@@ -1,1 +1,0 @@
-Temporary write permission test. This file should be removed immediately.
