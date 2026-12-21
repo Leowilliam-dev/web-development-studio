@@ -1,20 +1,18 @@
-
 const menuToggle = document.getElementById("menuToggle");
 const navigation = document.getElementById("navigation");
 
-menuToggle.addEventListener("click", () => {
-  const isOpen = navigation.classList.toggle("active");
+if (menuToggle && navigation) {
+  menuToggle.addEventListener("click", () => {
+    const isOpen = navigation.classList.toggle("active");
+    menuToggle.setAttribute("aria-expanded", String(isOpen));
+    menuToggle.textContent = isOpen ? "✕" : "☰";
+  });
 
-    menuToggle.setAttribute("aria-expanded", isOpen);
-      menuToggle.textContent = isOpen ? "✕" : "☰";
-      });
-
-      // Close the menu after selecting a navigation link
-      navigation.querySelectorAll("a").forEach((link) => {
-        link.addEventListener("click", () => {
-            navigation.classList.remove("active");
-                menuToggle.setAttribute("aria-expanded", "false");
-                    menuToggle.textContent = "☰";
-                      });
-                      });
-                      
+  navigation.querySelectorAll("a").forEach((link) => {
+    link.addEventListener("click", () => {
+      navigation.classList.remove("active");
+      menuToggle.setAttribute("aria-expanded", "false");
+      menuToggle.textContent = "☰";
+    });
+  });
+}
