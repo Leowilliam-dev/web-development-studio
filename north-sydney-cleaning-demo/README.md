@@ -9,16 +9,17 @@ This folder contains an independent, non-official website concept for North Sydn
 - Responsive green-and-white cleaning-company design.
 - HTML, CSS and vanilla JavaScript.
 - Mobile navigation with keyboard Escape support.
-- Click-to-call links using the publicly listed phone number.
+- Click-to-call links using a publicly listed phone number; reconfirm before any live launch.
 - No fabricated testimonials, ratings, awards, certifications or performance statistics.
 - Service categories are illustrative and must be confirmed by the business before any production use.
 - Contact details and location should be reconfirmed directly before launch.
+- Image failure fallbacks prevent broken-image icons from disrupting the layout.
 
 ## Files
 
 - `index.html` — semantic page structure and concept copy.
-- `style.css` — responsive styling.
-- `script.js` — accessible mobile navigation.
+- `style.css` — responsive styling and accessibility states.
+- `script.js` — navigation and image-failure handling.
 
 ## Preview
 
@@ -26,4 +27,4 @@ When deployed with the repository's existing Cloudflare static-assets setup, ope
 
 `/north-sydney-cleaning-demo/`
 
-All photography is remotely hosted and should be checked for licensing and replaced with client-approved assets before production.
+Photography is remotely hosted for this concept. Confirm image permissions and replace with client-approved assets before production.
