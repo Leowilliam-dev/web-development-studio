@@ -86,3 +86,15 @@ h1 em,h2 em{font-style:normal;color:#55a45e}
 .difference{grid-template-columns:1fr;gap:25px}.difference h2{font-size:43px}.steps article{padding:17px 0}.about{grid-template-columns:1fr;gap:35px}.about-visual img{height:260px}.about-copy h2{font-size:41px}.contact{grid-template-columns:1fr;gap:28px}.contact h2{font-size:49px}.contact-card{padding:23px}.footer{padding:26px 6%;display:grid;grid-template-columns:1fr 1fr}.footer>p{grid-column:1/-1}.footer-note{grid-column:1/-1;text-align:left}}
 @media(max-width:360px){.hero h1{font-size:46px}.hero-actions{align-items:flex-start;flex-direction:column;gap:16px}.service-card{grid-template-columns:34% 1fr}.service-image{min-height:210px}.phone-number{font-size:24px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+/* Accessibility and resilient image presentation */
+.skip-link{position:absolute;left:12px;top:-60px;z-index:1000;padding:10px 14px;background:#fff;color:var(--green-deep);border:2px solid var(--green);border-radius:3px;font-size:12px;font-weight:800}
+.skip-link:focus{top:12px}
+a:focus-visible,button:focus-visible{outline:3px solid #9bcf4d;outline-offset:3px}
+img.image-failed{visibility:hidden}
+.hero-photo,.service-image,.about-visual{background:#e7f1e7}
+.hero-photo.image-failed,.service-image.image-failed{position:relative;display:grid;place-items:center;background:linear-gradient(135deg,#e8f2e8,#c8e2c7)}
+.hero-photo.image-failed:after,.service-image.image-failed:after{content:"Cleaning care for your space";position:absolute;inset:0;display:grid;place-items:center;padding:20px;color:var(--green-deep);font-size:13px;font-weight:700;text-align:center}
+.about-visual.image-failed{position:relative;background:linear-gradient(135deg,#e8f2e8,#c8e2c7)}
+.about-visual.image-failed:after{content:"Professional cleaning team";position:absolute;inset:0;display:grid;place-items:center;color:var(--green-deep);font-size:13px;font-weight:700}
+@media(min-width:621px){.nav{display:flex!important}}
