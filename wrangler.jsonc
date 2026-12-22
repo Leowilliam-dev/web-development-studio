@@ -1,8 +1,17 @@
 {
   "name": "web-development-studio",
+  "main": "worker.js",
   "compatibility_date": "2026-12-21",
   "assets": {
-    "directory": "."
+    "directory": ".",
+    "binding": "ASSETS"
   },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "northstar-practice-enquiries",
+      "database_id": "25e65934-f3b5-4205-97d7-ca4c22a3f67a"
+    }
+  ],
   "previews": {}
 }
