@@ -35,9 +35,16 @@ export default {
       try { data = await request.json(); } catch { return json({ error: "Invalid JSON." }, 400); }
       if (!["new", "contacted", "closed"].includes(data.status)) return json({ error: "Invalid status." }, 400);
       try {
-        const result = await env.DB.prepare("UPDATE enquiries SET status = ? WHERE id = ?")
-          .bind(data.status, Number(statusMatch[1])).run();
-        if (!result.meta?.changes) return json({ error: "Enquiry not found." }, 404);
+        const enquiryId = Number(statusMatch[1]);
+        const existing = await env.DB.prepare("SELECT status FROM enquiries WHERE id = ?").bind(enquiryId).first();
+        if (!existing) return json({ error: "Enquiry not found." }, 404);
+        if (existing.status === data.status) return json({ ok: true, unchanged: true });
+        const actor = (request.headers.get("Cf-Access-Authenticated-User-Email") || "unknown").slice(0, 254);
+        await env.DB.batch([
+          env.DB.prepare("UPDATE enquiries SET status = ? WHERE id = ?").bind(data.status, enquiryId),
+          env.DB.prepare("INSERT INTO enquiry_audit_log (enquiry_id, action, old_status, new_status, actor_email) VALUES (?, 'status_changed', ?, ?, ?)")
+            .bind(enquiryId, existing.status, data.status, actor)
+        ]);
         return json({ ok: true });
       } catch { return json({ error: "Could not update enquiry." }, 500); }
     }
