@@ -25,28 +25,18 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
-    // Admin-only synthetic test: exercises the deployed rate-limit response without creating enquiries.
-    if (url.pathname === "/admin/api/rate-limit-test" && request.method === "POST") {
-      const testHash = "northstar-admin-rate-limit-self-test-v1";
-      const now = Math.floor(Date.now() / 1000);
+    // These routes are covered by the Cloudflare Access application on /admin.
+    if (url.pathname === "/admin/api/audit-log" && request.method === "GET") {
       try {
-        const rate = await env.DB.prepare(
-          "INSERT INTO submission_rate_limits (ip_hash, window_start, request_count) VALUES (?, ?, 1) " +
-          "ON CONFLICT(ip_hash) DO UPDATE SET " +
-          "request_count = CASE WHEN submission_rate_limits.window_start <= ? THEN 1 ELSE submission_rate_limits.request_count + 1 END, " +
-          "window_start = CASE WHEN submission_rate_limits.window_start <= ? THEN excluded.window_start ELSE submission_rate_limits.window_start END " +
-          "RETURNING request_count, window_start"
-        ).bind(testHash, now, now - RATE_LIMIT_WINDOW_SECONDS, now - RATE_LIMIT_WINDOW_SECONDS).first();
-        if (!rate) return json({ error: "Rate-limit test could not read its counter." }, 500);
-        if (rate.request_count > RATE_LIMIT_MAX) {
-          await env.DB.prepare("DELETE FROM submission_rate_limits WHERE ip_hash = ?").bind(testHash).run();
-          return json({ ok: false, test: "rate_limit", count: rate.request_count, limit: RATE_LIMIT_MAX, message: "Synthetic sixth request was rejected." }, 429, { "retry-after": String(Math.max(1, RATE_LIMIT_WINDOW_SECONDS - (now - rate.window_start))) });
-        }
-        return json({ ok: true, test: "rate_limit", count: rate.request_count, limit: RATE_LIMIT_MAX, message: "Synthetic request is within the limit. Call again to continue." });
-      } catch { return json({ error: "Rate-limit self-test failed." }, 500); }
+        const result = await env.DB.prepare(
+          "SELECT id, enquiry_id, old_status, new_status, actor_email, created_at FROM enquiry_audit_log ORDER BY created_at DESC LIMIT 100"
+        ).all();
+        return json({ ok: true, events: result.results || [] });
+      } catch {
+        return json({ error: "Could not load audit history." }, 500);
+      }
     }
 
-    // These routes are covered by the Cloudflare Access application on /admin.
     if (url.pathname === "/admin/api/enquiries" && request.method === "GET") {
       try {
         const result = await env.DB.prepare(
