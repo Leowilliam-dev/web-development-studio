@@ -54,6 +54,18 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
+    // Manual backup is protected by Cloudflare Access on /admin and an explicit admin identity check.
+    if (url.pathname === "/admin/api/backup" && request.method === "POST") {
+      const actor = (request.headers.get("Cf-Access-Authenticated-User-Email") || "").toLowerCase();
+      if (actor !== "w7543562@gmail.com") return json({ error: "Administrator access required." }, 403);
+      try {
+        const result = await createDatabaseBackup(env, Date.now());
+        return json({ ok: true, backup: result });
+      } catch {
+        return json({ error: "Backup failed. No success was recorded." }, 500);
+      }
+    }
+
     // These routes are covered by the Cloudflare Access application on /admin.
     if (url.pathname === "/admin/api/audit-log" && request.method === "GET") {
       try {
