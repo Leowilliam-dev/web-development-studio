@@ -13,5 +13,13 @@
       "database_id": "25e65934-f3b5-4205-97d7-ca4c22a3f67a"
     }
   ],
-  "previews": {}
+  "previews": {
+    "d1_databases": [
+      {
+        "binding": "DB",
+        "database_name": "northstar-practice-enquiries",
+        "database_id": "25e65934-f3b5-4205-97d7-ca4c22a3f67a"
+      }
+    ]
+  }
 }
