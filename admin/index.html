@@ -11,6 +11,7 @@
 <main class="wrap">
 <div class="notice">Private training dashboard. Sample enquiries only — this is not a live cleaning business.</div>
 <div class="stats"><div class="stat"><strong id="total">—</strong><span>Total enquiries</span></div><div class="stat"><strong id="new">—</strong><span>New</span></div><div class="stat"><strong id="contacted">—</strong><span>Contacted</span></div><div class="stat"><strong id="closed">—</strong><span>Closed</span></div></div>
+<div class="toolbar"><button id="backup-now" type="button">Create backup now</button><span id="backup-message" class="small" role="status" aria-live="polite">Backups are stored privately.</span></div>
 <div class="toolbar"><input id="search" type="search" placeholder="Search name, email or service" aria-label="Search enquiries"><select id="filter" aria-label="Filter status"><option value="all">All statuses</option><option value="new">New</option><option value="contacted">Contacted</option><option value="closed">Closed</option></select><button id="refresh" class="secondary">Refresh</button></div>
 <div id="message" class="small" role="status">Loading enquiries…</div><section id="list" class="list"></section>
 <section class="item" aria-labelledby="audit-title" style="margin-top:18px">
@@ -36,5 +37,10 @@ async function loadAudit(){
   box.innerHTML=events.length?events.map(e=>`<article class="item"><div class="name">Enquiry #${esc(e.enquiry_id)}</div><div class="meta">${esc(e.old_status)} → ${esc(e.new_status)}</div><div class="small">Changed by: ${esc(e.actor_email||"unknown")} · ${esc(new Date(e.created_at).toLocaleString())}</div></article>`).join(""):'<div class="empty">No status changes recorded yet.</div>';
  }catch(e){out.textContent="Could not load audit history. Check administrator sign-in and refresh.";}
 }
+document.querySelector("#backup-now").addEventListener("click",async()=>{
+ const btn=document.querySelector("#backup-now"),out=document.querySelector("#backup-message");
+ btn.disabled=true;out.textContent="Creating database backup…";
+ try{const r=await fetch("/admin/api/backup",{method:"POST",headers:{"content-type":"application/json"}});const d=await r.json();if(!r.ok||!d.ok)throw Error(d.error||"Backup failed");out.textContent="Backup uploaded: "+d.backup.key+" · "+Object.values(d.backup.row_counts).reduce((a,b)=>a+b,0)+" rows across "+d.backup.table_count+" tables.";}catch(e){out.textContent="Backup failed: "+e.message;}finally{btn.disabled=false;}
+});
 search.addEventListener("input",render);filter.addEventListener("change",render);document.querySelector("#refresh").addEventListener("click",load);document.querySelector("#audit-refresh").addEventListener("click",loadAudit);load();loadAudit();
 </script></body></html>
