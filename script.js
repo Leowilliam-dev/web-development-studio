@@ -33,12 +33,12 @@ document.querySelectorAll("[data-service]").forEach((link) => {
   });
 });
 
-// This is deliberately a local training simulation. No form data is transmitted or stored.
 const quoteForm = document.getElementById("quoteForm");
 const formStatus = document.getElementById("formStatus");
+const submitButton = quoteForm?.querySelector('button[type="submit"]');
 
 if (quoteForm && formStatus) {
-  quoteForm.addEventListener("submit", (event) => {
+  quoteForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     formStatus.className = "form-status";
 
@@ -49,9 +49,39 @@ if (quoteForm && formStatus) {
       return;
     }
 
-    formStatus.textContent = "Training test successful. Your entries passed browser validation, but nothing was sent or saved.";
-    formStatus.classList.add("success");
-    quoteForm.reset();
+    const formData = new FormData(quoteForm);
+    const payload = Object.fromEntries(formData.entries());
+    payload.website = "";
+
+    if (submitButton) {
+      submitButton.disabled = true;
+      submitButton.textContent = "Sending sample enquiry…";
+    }
+
+    try {
+      const response = await fetch("/api/enquiries", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const result = await response.json();
+
+      if (!response.ok || !result.ok) {
+        throw new Error(result.error || "The enquiry could not be saved.");
+      }
+
+      formStatus.textContent = "Training enquiry saved successfully in the practice database.";
+      formStatus.classList.add("success");
+      quoteForm.reset();
+    } catch (error) {
+      formStatus.textContent = error.message || "Unable to send the sample enquiry. Please try again.";
+      formStatus.classList.add("error");
+    } finally {
+      if (submitButton) {
+        submitButton.disabled = false;
+        submitButton.innerHTML = 'Test enquiry form <span>↗</span>';
+      }
+    }
   });
 }
 
