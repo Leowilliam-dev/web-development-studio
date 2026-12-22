@@ -98,10 +98,11 @@
       <div class="contact-heading">
         <span class="eyebrow">PRACTISE THE ENQUIRY JOURNEY</span>
         <h2>Request a sample<br>cleaning quote.</h2>
-        <p>Try the form using fictional details. This training version validates entries in your browser but does not send or store them.</p>
+        <p>Try the form using fictional details. This training version sends fictional test enquiries to a dedicated practice database. Do not enter real personal information.</p>
       </div>
       <form class="quote-form" id="quoteForm" novalidate>
         <div class="form-grid">
+          <label class="form-trap" aria-hidden="true">Leave this field empty<input name="website" type="text" tabindex="-1" autocomplete="off"></label>
           <label>Full name <span>*</span><input name="name" type="text" autocomplete="name" minlength="2" maxlength="80" required placeholder="Example: Alex Morgan"></label>
           <label>Email address <span>*</span><input name="email" type="email" autocomplete="email" maxlength="120" required placeholder="alex@example.com"></label>
           <label>Phone number<input name="phone" type="tel" autocomplete="tel" maxlength="30" placeholder="+1 555 0100"></label>
@@ -123,8 +124,8 @@
           <label>Preferred date<input name="date" type="date"></label>
           <label class="full-width">Tell us a little about the job <span>*</span><textarea name="details" rows="4" minlength="10" maxlength="1000" required placeholder="Describe the space and the cleaning you have in mind."></textarea></label>
         </div>
-        <p class="form-notice">Training only: use fictional information. Nothing entered here is transmitted to a business or saved.</p>
-        <button class="primary-btn submit-btn" type="submit">Test enquiry form <span>↗</span></button>
+        <p class="form-notice">Training only: use fictional information. Submissions are stored in the practice database and are not sent to a real cleaning business.</p>
+        <button class="primary-btn submit-btn" type="submit">Submit sample enquiry <span>↗</span></button>
         <p class="form-status" id="formStatus" role="status" aria-live="polite"></p>
       </form>
     </section>
