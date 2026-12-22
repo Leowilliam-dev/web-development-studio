@@ -1,60 +1,46 @@
-# Northstar Cleaning Co. — Portfolio Concept
+# Northstar Cleaning Co. — Functional Training Project
 
-A responsive cleaning-company website concept created to demonstrate modern, mobile-first web design and front-end development.
+Northstar Cleaning Co. is a fictional training brand used to practise the full website delivery workflow.
 
-> **Portfolio demonstration only.** Northstar Cleaning Co. is fictional and is not an operating cleaning business. Its contact details and business content are placeholders. Do not use this project to represent real customers, reviews, certifications, or business claims.
+**This is not a real cleaning business. Do not use it to accept real bookings or collect real customer information.**
 
-## Preview
+## Current training features
 
-Live demonstration: https://web-development-studio.w7543562.workers.dev/
+- Responsive homepage and service sections.
+- Mobile navigation with keyboard Escape support.
+- Accessible skip link and visible keyboard focus.
+- Sample enquiry form with browser-side required-field validation.
+- Service cards preselect the matching option in the enquiry form.
+- Local success/error feedback for form testing.
+- Image loading fallback.
+- Search-engine indexing disabled for this fictional training project.
 
-## Built with
+## Important form limitation
 
-- HTML5 for page structure and accessible content
-- CSS3 for responsive layouts, typography, colours and components
-- Vanilla JavaScript for mobile navigation
-- Google Fonts (DM Sans)
-- Remote demonstration photography
+The enquiry form is currently a **front-end training simulation only**. It validates fields in the browser and displays a confirmation message, but it does not send, store or forward any information.
 
-## Features
+To make a real client enquiry form operational later, choose and configure an approved form backend or server-side email service, add spam protection, publish an appropriate privacy notice, and test delivery to the client's authorised inbox. Never collect real customer information through this training version.
 
-- Responsive desktop and mobile layouts
-- Sticky header and collapsible mobile navigation
-- Hero section with call-to-action
-- Residential, office and deep-cleaning service cards
-- Company approach and about sections
-- Contact call-to-action with a reserved demonstration email address
-- Semantic page sections and image alternative text
+## Stack
+
+- HTML
+- CSS
+- Vanilla JavaScript
+- Cloudflare Workers static assets
 
 ## Project files
 
-| File | Purpose |
-| --- | --- |
-| `index.html` | Website content and structure |
-| `style.css` | Visual design and responsive styles |
-| `script.js` | Mobile navigation interactions |
-| `wrangler.jsonc` | Cloudflare Workers static asset configuration |
+- `index.html` — page structure and sample content
+- `style.css` — responsive presentation
+- `script.js` — navigation and training form validation
+- `wrangler.jsonc` — Cloudflare static asset configuration
 
-## Run locally
+## Before adapting for a real client
 
-1. Clone this repository.
-2. Open the project folder.
-3. Open `index.html` in a browser, or use a local static development server.
-
-No build step or package installation is required.
-
-## Deployment
-
-The project is configured for Cloudflare Workers static assets using `wrangler.jsonc`. Deploy it through the Cloudflare workflow configured for your account.
-
-## Before adapting this concept for a real client
-
-- Replace the fictional brand, copy, imagery and contact details with client-approved material.
-- Confirm the client's actual services, service area and business information.
-- Add a real enquiry workflow and verify that submissions reach the client.
-- Review accessibility, performance, privacy requirements and mobile behaviour.
-- Obtain permission for all photographs, logos and other assets.
-
----
-
-Created as a web-development portfolio exercise.
+- Replace all fictional brand copy and placeholder contact details.
+- Obtain client-approved logos, photographs and written content.
+- Confirm the client's actual services, locations and business details.
+- Configure a real enquiry/booking backend and verify delivery.
+- Add privacy information and suitable spam protection.
+- Confirm image licences and third-party service costs.
+- Test mobile, desktop, accessibility, performance and recovery.
