@@ -12,6 +12,10 @@
 <div class="notice">Private training dashboard. Sample enquiries only — this is not a live cleaning business.</div>
 <div class="stats"><div class="stat"><strong id="total">—</strong><span>Total enquiries</span></div><div class="stat"><strong id="new">—</strong><span>New</span></div><div class="stat"><strong id="contacted">—</strong><span>Contacted</span></div><div class="stat"><strong id="closed">—</strong><span>Closed</span></div></div>
 <div class="toolbar"><input id="search" type="search" placeholder="Search name, email or service" aria-label="Search enquiries"><select id="filter" aria-label="Filter status"><option value="all">All statuses</option><option value="new">New</option><option value="contacted">Contacted</option><option value="closed">Closed</option></select><button id="refresh" class="secondary">Refresh</button></div>
+<section class="item" aria-labelledby="rate-title">
+<div class="top"><div><div class="name" id="rate-title">Rate-limit self-test</div><div class="meta">Runs six synthetic requests. It does not create enquiries.</div></div><button id="rate-test" type="button">Run HTTP test</button></div>
+<div id="rate-result" class="small" role="status" aria-live="polite">Ready to test the deployed rate limiter.</div>
+</section>
 <div id="message" class="small" role="status">Loading enquiries…</div><section id="list" class="list"></section>
 </main>
 <script>
@@ -20,5 +24,22 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 function render(){const q=search.value.toLowerCase(),f=filter.value;const shown=rows.filter(x=>(f==="all"||x.status===f)&&[x.name,x.email,x.service,x.details].join(" ").toLowerCase().includes(q));message.textContent="Showing "+shown.length+" of "+rows.length+" enquiries (latest 200).";list.innerHTML=shown.length?shown.map(x=>`<article class="item"><div class="top"><div><div class="name">${esc(x.name)}</div><div class="meta">${esc(x.email)} · ${esc(x.phone||"No phone")}</div></div><label class="small">Status <select data-id="${x.id}" class="status"><option value="new" ${x.status==="new"?"selected":""}>New</option><option value="contacted" ${x.status==="contacted"?"selected":""}>Contacted</option><option value="closed" ${x.status==="closed"?"selected":""}>Closed</option></select></label></div><div class="meta">${esc(x.service)} · ${esc(x.property||"Property not specified")} · Preferred date: ${esc(x.preferred_date||"Not specified")}</div><div class="details">${esc(x.details)}</div><div class="small">Received: ${esc(new Date(x.created_at).toLocaleString())} · Reference #${x.id}</div></article>`).join(""):'<div class="empty">No matching enquiries found.</div>';document.querySelector("#total").textContent=rows.length;for(const s of ["new","contacted","closed"])document.querySelector("#"+s).textContent=rows.filter(x=>x.status===s).length;document.querySelectorAll(".status").forEach(el=>el.addEventListener("change",()=>update(el)));}
 async function load(){message.textContent="Loading…";try{const r=await fetch("/admin/api/enquiries",{cache:"no-store"});if(!r.ok)throw Error("Request failed ("+r.status+")");const d=await r.json();rows=d.enquiries||[];render();}catch(e){message.textContent="Could not load enquiries. Check that you signed in with the authorised account.";list.innerHTML='<div class="empty">Access or connection error. Refresh after signing in.</div>';}}
 async function update(el){el.disabled=true;try{const r=await fetch("/admin/api/enquiries/"+el.dataset.id,{method:"PATCH",headers:{"content-type":"application/json"},body:JSON.stringify({status:el.value})});if(!r.ok)throw Error();const row=rows.find(x=>x.id===Number(el.dataset.id));if(row)row.status=el.value;render();message.textContent="Status updated.";}catch{message.textContent="Could not update status. Please refresh and try again.";el.disabled=false;}}
+async function runRateTest(){
+ const button=document.querySelector("#rate-test"),out=document.querySelector("#rate-result");
+ button.disabled=true;out.textContent="Running six synthetic HTTP requests…";
+ try{
+  const results=[];
+  for(let i=0;i<6;i++){
+   const r=await fetch("/admin/api/rate-limit-test",{method:"POST",cache:"no-store"});
+   let body={};try{body=await r.json()}catch{}
+   results.push({status:r.status,body});
+   if(i<5&&r.status!==200)throw Error("Request "+(i+1)+" returned HTTP "+r.status+".");
+   if(i===5&&r.status!==429)throw Error("Sixth request returned HTTP "+r.status+" instead of 429.");
+  }
+  out.textContent="PASS: HTTP "+results.map(x=>x.status).join(" → ")+" . The sixth request was rejected. No enquiries were created.";
+ }catch(e){out.textContent="Test could not be completed: "+e.message+" Refresh and retry after checking Access sign-in.";}
+ finally{button.disabled=false;}
+}
+document.querySelector("#rate-test").addEventListener("click",runRateTest);
 search.addEventListener("input",render);filter.addEventListener("change",render);document.querySelector("#refresh").addEventListener("click",load);load();
 </script></body></html>
