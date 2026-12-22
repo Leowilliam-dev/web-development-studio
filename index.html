@@ -2,103 +2,138 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="A thoughtful cleaning experience for homes and workplaces.">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Northstar Cleaning Co. is a fictional training project demonstrating a modern cleaning company website.">
   <meta name="theme-color" content="#103b2d">
-  <title>Northstar Cleaning Co. | A Cleaner Space</title>
+  <meta name="robots" content="noindex,nofollow">
+  <title>Northstar Cleaning Co. | Training Website</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  <div class="training-banner">TRAINING PROJECT · FICTIONAL BUSINESS · DO NOT USE FOR REAL BOOKINGS</div>
   <header class="header">
-    <a href="#home" class="logo">✦ NORTHSTAR</a>
-    <nav class="nav" id="navigation">
+    <a href="#home" class="logo" aria-label="Northstar Cleaning Co. home">✦ NORTHSTAR <small>CLEANING CO.</small></a>
+    <button class="menu-toggle" id="menuToggle" aria-label="Open navigation" aria-expanded="false" aria-controls="navigation">☰</button>
+    <nav class="nav" id="navigation" aria-label="Main navigation">
       <a href="#services">Services</a>
       <a href="#approach">Our approach</a>
       <a href="#about">About</a>
-      <a href="#contact">Contact</a>
+      <a href="#contact" class="nav-contact">Request a quote</a>
     </nav>
-    <a href="#contact" class="header-btn">Request a quote</a>
-    <button class="menu-toggle" id="menuToggle" aria-label="Toggle navigation" aria-expanded="false">☰</button>
   </header>
-  <main>
+
+  <main id="main-content">
     <section class="hero" id="home">
       <div class="hero-content">
         <span class="eyebrow">A FRESH APPROACH TO CLEAN</span>
-        <h1>A cleaner space.<br>A cleaner mind.</h1>
-        <p>Thoughtful, reliable cleaning for homes and workplaces. We take care of the details, so you can focus on what matters.</p>
+        <h1>A cleaner space.<br><em>A clearer mind.</em></h1>
+        <p>Thoughtful cleaning for homes and workplaces. Explore a sample service experience designed around care, clarity and attention to detail.</p>
         <div class="hero-actions">
-          <a href="#contact" class="primary-btn">Get your free estimate</a>
-          <a href="#services" class="secondary-btn">Explore our services →</a>
+          <a href="#contact" class="primary-btn">Request a sample quote <span>↗</span></a>
+          <a href="#services" class="secondary-btn">Explore services ↓</a>
         </div>
-        <div class="hero-note">Residential care · Commercial cleaning · Reliable service</div>
+        <div class="hero-note">Residential care · Workplace cleaning · Detailed cleaning</div>
       </div>
       <div class="hero-image">
-        <img src="https://lirp.cdn-website.com/cc3eda1f/dms3rep/multi/opt/d9680856-5e74-4d81-8bf2-28fb07249c8d-1920w.jpg" alt="Professional cleaning team working in a bright modern space">
+        <img src="https://lirp.cdn-website.com/cc3eda1f/dms3rep/multi/opt/d9680856-5e74-4d81-8bf2-28fb07249c8d-1920w.jpg" alt="Professional cleaning team working in a bright modern space" fetchpriority="high">
         <div class="image-caption"><strong>CARE IN EVERY DETAIL</strong><span>A cleaner space starts here.</span></div>
       </div>
     </section>
-    <section class="trust-strip">
-      <div><strong>CLEANER SPACES. BETTER DAYS.</strong><p>Considerate people. Thoughtful service. Results you can feel.</p></div>
+
+    <section class="trust-strip" aria-label="Our service principles">
+      <div><strong>CLEANER SPACES. BETTER DAYS.</strong><p>A sample service experience built around clear communication.</p></div>
       <span>RESIDENTIAL CARE</span><span>COMMERCIAL CLEANING</span><span>ATTENTION TO DETAIL</span>
     </section>
+
     <section class="services section" id="services">
       <div class="section-heading">
-        <span class="eyebrow">WHAT WE DO</span>
+        <span class="eyebrow">SAMPLE SERVICES</span>
         <h2>A thoughtful clean,<br>for every kind of space.</h2>
-        <p>Choose the care that fits your space and your standards.</p>
+        <p>These are example service categories for this training project, not verified services offered by a real company.</p>
       </div>
       <div class="service-grid">
         <article class="service-card">
-          <img src="https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?w=800" alt="Clean and welcoming modern home">
-          <div class="service-card-content"><h3>Home cleaning</h3><p>Thoughtful cleaning that makes your home feel fresh, comfortable and welcoming.</p><a href="#contact">Explore service →</a></div>
+          <img src="https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?w=800" alt="Clean and welcoming modern home" loading="lazy">
+          <div class="service-card-content"><span class="service-number">01 / HOME</span><h3>Home cleaning</h3><p>Example cleaning plans for a comfortable, welcoming home.</p><a href="#contact" data-service="Home cleaning">Ask about this service ↗</a></div>
         </article>
         <article class="service-card">
-          <img src="https://images.unsplash.com/photo-1497366754035-f200968a6e72?w=800" alt="Bright and organised office workspace">
-          <div class="service-card-content"><h3>Office cleaning</h3><p>Clean, organised workspaces designed to help your team feel their best.</p><a href="#contact">Explore service →</a></div>
+          <img src="https://images.unsplash.com/photo-1497366754035-f200968a6e72?w=800" alt="Bright and organised office workspace" loading="lazy">
+          <div class="service-card-content"><span class="service-number">02 / WORKPLACE</span><h3>Office cleaning</h3><p>Example care plans for organised professional spaces.</p><a href="#contact" data-service="Office cleaning">Ask about this service ↗</a></div>
         </article>
         <article class="service-card">
-          <img src="https://images.unsplash.com/photo-1556911220-bff31c812dba?w=800" alt="Fresh and clean modern kitchen">
-          <div class="service-card-content"><h3>Deep cleaning</h3><p>Detailed attention for the spaces that need a little extra care.</p><a href="#contact">Explore service →</a></div>
+          <img src="https://images.unsplash.com/photo-1556911220-bff31c812dba?w=800" alt="Fresh and clean modern kitchen" loading="lazy">
+          <div class="service-card-content"><span class="service-number">03 / DETAIL</span><h3>Detailed cleaning</h3><p>Example options for spaces that need extra attention.</p><a href="#contact" data-service="Detailed cleaning">Ask about this service ↗</a></div>
         </article>
       </div>
-      <p class="services-note">Every detail is planned around your space and your priorities.</p>
     </section>
+
     <section class="approach section" id="approach">
       <div class="approach-intro">
-        <span class="eyebrow">THE NORTHSTAR DIFFERENCE</span>
+        <span class="eyebrow">A CLEAR, SIMPLE PROCESS</span>
         <h2>Reliable by design.<br>Thoughtful by nature.</h2>
-        <p>Great cleaning is more than a checklist. It is thoughtful, consistent care and attention to every little detail.</p>
+        <p>A good service begins with understanding the space, agreeing on the details and communicating clearly.</p>
       </div>
       <div class="approach-points">
-        <article><span>01</span><div><h3>Understand your space</h3><p>We listen first, so the service fits your needs.</p></div></article>
-        <article><span>02</span><div><h3>Plan with care</h3><p>A clear service plan built around what matters.</p></div></article>
-        <article><span>03</span><div><h3>Deliver consistently</h3><p>A considered finish, visit after visit.</p></div></article>
+        <article><span>01</span><div><h3>Tell us about your space</h3><p>Share the property type and the areas that need attention.</p></div></article>
+        <article><span>02</span><div><h3>Review the options</h3><p>Discuss the scope, timing and an appropriate estimate.</p></div></article>
+        <article><span>03</span><div><h3>Confirm the details</h3><p>Agree on the service plan before any work is scheduled.</p></div></article>
       </div>
     </section>
+
     <section class="about section" id="about">
-      <div class="about-image"><img src="https://irp.cdn-website.com/md/dmaiip/ea841189-9d6f-4bbf-8f6a-303db624939c.jpg" alt="Professional team working together"></div>
+      <div class="about-image"><img src="https://irp.cdn-website.com/md/dmaiip/ea841189-9d6f-4bbf-8f6a-303db624939c.jpg" alt="Cleaning professionals working together" loading="lazy"></div>
       <div class="about-content">
-        <span class="eyebrow">A LITTLE ABOUT US</span>
-        <h2>A dependable team,<br>with a personal touch.</h2>
-        <p>Northstar Cleaning Co. is a portfolio concept exploring a more thoughtful approach to cleaning. The idea is simple: reliable service, considered details and spaces that feel cared for.</p>
-        <div class="about-tags"><span>THOUGHTFUL SERVICE</span><span>CARE & CONSIDERATION</span><span>CONSISTENT CARE</span></div>
+        <span class="eyebrow">ABOUT THIS DEMONSTRATION</span>
+        <h2>A dependable experience,<br>with a personal touch.</h2>
+        <p>Northstar Cleaning Co. is a fictional training brand. This website is being used to practise real-world web design, enquiry form validation, deployment, testing and maintenance workflows.</p>
+        <div class="about-tags"><span>RESPONSIVE DESIGN</span><span>ACCESSIBILITY</span><span>PERFORMANCE</span></div>
       </div>
     </section>
+
     <section class="contact section" id="contact">
-      <span class="eyebrow">READY FOR A FRESH START?</span>
-      <h2>Let's make your space<br>feel its best.</h2>
-      <p>Tell us what you need and explore how a thoughtful cleaning service could work for your space.</p>
-      <a href="mailto:hello@northstar-demo.example" class="primary-btn">Request a quote →</a>
-      <small>Portfolio demonstration — contact details are placeholders.</small>
+      <div class="contact-heading">
+        <span class="eyebrow">PRACTISE THE ENQUIRY JOURNEY</span>
+        <h2>Request a sample<br>cleaning quote.</h2>
+        <p>Try the form using fictional details. This training version validates entries in your browser but does not send or store them.</p>
+      </div>
+      <form class="quote-form" id="quoteForm" novalidate>
+        <div class="form-grid">
+          <label>Full name <span>*</span><input name="name" type="text" autocomplete="name" minlength="2" maxlength="80" required placeholder="Example: Alex Morgan"></label>
+          <label>Email address <span>*</span><input name="email" type="email" autocomplete="email" maxlength="120" required placeholder="alex@example.com"></label>
+          <label>Phone number<input name="phone" type="tel" autocomplete="tel" maxlength="30" placeholder="+1 555 0100"></label>
+          <label>Service type <span>*</span>
+            <select name="service" required>
+              <option value="">Choose a sample service</option>
+              <option>Home cleaning</option>
+              <option>Office cleaning</option>
+              <option>Detailed cleaning</option>
+              <option>Not sure yet</option>
+            </select>
+          </label>
+          <label>Property type
+            <select name="property">
+              <option value="">Select property type</option>
+              <option>House</option><option>Apartment</option><option>Office</option><option>Other</option>
+            </select>
+          </label>
+          <label>Preferred date<input name="date" type="date"></label>
+          <label class="full-width">Tell us a little about the job <span>*</span><textarea name="details" rows="4" minlength="10" maxlength="1000" required placeholder="Describe the space and the cleaning you have in mind."></textarea></label>
+        </div>
+        <p class="form-notice">Training only: use fictional information. Nothing entered here is transmitted to a business or saved.</p>
+        <button class="primary-btn submit-btn" type="submit">Test enquiry form <span>↗</span></button>
+        <p class="form-status" id="formStatus" role="status" aria-live="polite"></p>
+      </form>
     </section>
   </main>
+
   <footer class="footer">
-    <div class="footer-brand"><a href="#home" class="logo">✦ NORTHSTAR</a><p>A cleaner space. A clearer mind.</p></div>
+    <div class="footer-brand"><a href="#home" class="logo">✦ NORTHSTAR <small>CLEANING CO.</small></a><p>A cleaner space. A clearer mind.</p></div>
     <div class="footer-links"><a href="#services">Services</a><a href="#about">About</a><a href="#contact">Contact</a></div>
-    <p class="footer-disclaimer">PORTFOLIO CONCEPT — NOT A REAL CLEANING BUSINESS</p>
+    <p class="footer-disclaimer">FICTIONAL TRAINING PROJECT · NO REAL BOOKINGS ACCEPTED</p>
   </footer>
   <script src="script.js"></script>
 </body>
