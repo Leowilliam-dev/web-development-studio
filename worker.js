@@ -1,6 +1,14 @@
 const ALLOWED_SERVICES = new Set(["Home cleaning","Office cleaning","Detailed cleaning","Not sure yet"]);
 const ALLOWED_PROPERTIES = new Set(["","House","Apartment","Office","Other"]);
 const PREVIEW_HOST = "northstar-functional-practice-web-development-studio.w7543562.workers.dev";
+const RATE_LIMIT_MAX = 5;
+const RATE_LIMIT_WINDOW_SECONDS = 3600;
+
+async function hashClientIp(ip) {
+  const bytes = new TextEncoder().encode("northstar-practice-rate-limit-v1:" + ip);
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+}
 
 function json(data, status = 200, headers = {}) {
   return new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...headers } });
@@ -76,7 +84,24 @@ export default {
       if (!ALLOWED_PROPERTIES.has(property)) return json({ error: "Choose a valid property type." }, 400, cors);
       if (details.length < 10) return json({ error: "Please add at least 10 characters about the sample job." }, 400, cors);
       if (preferredDate && !/^\d{4}-\d{2}-\d{2}$/.test(preferredDate)) return json({ error: "Enter a valid preferred date." }, 400, cors);
+      // Count only valid submissions. Store a one-way IP hash, never the raw IP.
       try {
+        const clientIp = request.headers.get("CF-Connecting-IP");
+        if (!clientIp) return json({ error: "Submission protection is temporarily unavailable. Please try again later." }, 503, cors);
+        const ipHash = await hashClientIp(clientIp);
+        const now = Math.floor(Date.now() / 1000);
+        const rate = await env.DB.prepare(
+          "INSERT INTO submission_rate_limits (ip_hash, window_start, request_count) VALUES (?, ?, 1) " +
+          "ON CONFLICT(ip_hash) DO UPDATE SET " +
+          "request_count = CASE WHEN submission_rate_limits.window_start <= ? THEN 1 ELSE submission_rate_limits.request_count + 1 END, " +
+          "window_start = CASE WHEN submission_rate_limits.window_start <= ? THEN excluded.window_start ELSE submission_rate_limits.window_start END " +
+          "RETURNING request_count, window_start"
+        ).bind(ipHash, now, now - RATE_LIMIT_WINDOW_SECONDS, now - RATE_LIMIT_WINDOW_SECONDS).first();
+        if (!rate || rate.request_count > RATE_LIMIT_MAX) {
+          const retryAfter = rate ? Math.max(1, RATE_LIMIT_WINDOW_SECONDS - (now - rate.window_start)) : RATE_LIMIT_WINDOW_SECONDS;
+          return json({ error: "Too many submissions. Please wait before trying again." }, 429, { ...cors, "retry-after": String(retryAfter) });
+        }
+        await env.DB.prepare("DELETE FROM submission_rate_limits WHERE window_start < ?").bind(now - 86400).run();
         await env.DB.prepare("INSERT INTO enquiries (name, email, phone, service, property, preferred_date, details) VALUES (?, ?, ?, ?, ?, ?, ?)")
           .bind(name, email, phone, service, property, preferredDate || null, details).run();
         return json({ ok: true, message: "Training enquiry saved successfully." }, 201, cors);
