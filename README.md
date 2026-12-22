@@ -35,6 +35,10 @@ To make a real client enquiry form operational later, choose and configure an ap
 - `script.js` — navigation and training form validation
 - `wrangler.jsonc` — Cloudflare static asset configuration
 
+## Preview deployment
+
+The Cloudflare preview-branch build setting is enabled. Changes pushed to `northstar-functional-practice` can trigger a separate preview deployment; the production branch remains `main`.
+
 ## Before adapting for a real client
 
 - Replace all fictional brand copy and placeholder contact details.
