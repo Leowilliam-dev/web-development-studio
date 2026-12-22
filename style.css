@@ -86,3 +86,7 @@ a:focus-visible,button:focus-visible{outline:3px solid #a8d77b;outline-offset:3p
 }
 @media(max-width:380px){.hero h1{font-size:37px}.hero-actions{align-items:flex-start;flex-direction:column;gap:15px}.form-grid{grid-template-columns:1fr}.full-width{grid-column:auto}.service-card{grid-template-columns:100px 1fr}.service-card>img{min-height:180px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
+
+/* Hidden honeypot field used to filter basic automated form submissions. */
+.form-trap { position: absolute !important; left: -10000px !important; width: 1px !important; height: 1px !important; overflow: hidden !important; }
+.quote-form button:disabled { opacity: .65; cursor: wait; }
