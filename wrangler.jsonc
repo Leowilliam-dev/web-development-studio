@@ -20,6 +20,12 @@
         "database_name": "northstar-practice-enquiries",
         "database_id": "25e65934-f3b5-4205-97d7-ca4c22a3f67a"
       }
+    ],
+    "r2_buckets": [
+      {
+        "binding": "BACKUPS",
+        "bucket_name": "northstar-practice-backups"
+      }
     ]
   },
   "r2_buckets": [
