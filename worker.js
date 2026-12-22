@@ -10,6 +10,32 @@ async function hashClientIp(ip) {
   return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
 }
 
+
+async function createDatabaseBackup(env, scheduledTime = Date.now()) {
+  const tableNames = ["enquiries", "enquiry_audit_log", "submission_rate_limits"];
+  const tables = {};
+  for (const table of tableNames) {
+    const schema = await env.DB.prepare(
+      "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = ?"
+    ).bind(table).first();
+    if (!schema?.sql) throw new Error("Backup schema missing for " + table);
+    const rows = await env.DB.prepare("SELECT * FROM " + table).all();
+    tables[table] = { schema: schema.sql, rows: rows.results || [] };
+  }
+  const backup = {
+    format: "northstar-d1-json-backup-v1",
+    database: "northstar-practice-enquiries",
+    created_at: new Date(scheduledTime).toISOString(),
+    tables
+  };
+  const key = "daily/" + new Date(scheduledTime).toISOString().replace(/[:.]/g, "-") + ".json";
+  await env.BACKUPS.put(key, JSON.stringify(backup), {
+    httpMetadata: { contentType: "application/json" },
+    customMetadata: { database: "northstar-practice-enquiries", format: "northstar-d1-json-backup-v1" }
+  });
+  return { key, table_count: tableNames.length, row_counts: Object.fromEntries(tableNames.map(name => [name, tables[name].rows.length])) };
+}
+
 function json(data, status = 200, headers = {}) {
   return new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...headers } });
 }
@@ -22,6 +48,9 @@ function allowedOrigin(origin) {
 }
 
 export default {
+  async scheduled(controller, env, ctx) {
+    ctx.waitUntil(createDatabaseBackup(env, controller.scheduledTime));
+  },
   async fetch(request, env) {
     const url = new URL(request.url);
 
