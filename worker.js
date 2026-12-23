@@ -3,6 +3,7 @@ const ALLOWED_PROPERTIES = new Set(["","House","Apartment","Office","Other"]);
 const PREVIEW_HOST = "northstar-functional-practice-web-development-studio.w7543562.workers.dev";
 const RATE_LIMIT_MAX = 5;
 const RATE_LIMIT_WINDOW_SECONDS = 3600;
+const BACKUP_RETENTION_DAYS = 30;
 
 async function hashClientIp(ip) {
   const bytes = new TextEncoder().encode("northstar-practice-rate-limit-v1:" + ip);
@@ -36,6 +37,28 @@ async function createDatabaseBackup(env, scheduledTime = Date.now()) {
   return { key, table_count: tableNames.length, row_counts: Object.fromEntries(tableNames.map(name => [name, tables[name].rows.length])) };
 }
 
+async function pruneOldDatabaseBackups(env, now = Date.now()) {
+  const cutoff = now - BACKUP_RETENTION_DAYS * 24 * 60 * 60 * 1000;
+  let cursor;
+  let deleted = 0;
+  do {
+    const page = await env.BACKUPS.list({ prefix: "daily/", limit: 1000, ...(cursor ? { cursor } : {}) });
+    const expiredKeys = (page.objects || []).filter(object => {
+      const match = object.key.match(/^daily\\/(\\d{4}-\\d{2}-\\d{2}T\\d{2}-\\d{2}-\\d{2}-\\d{3}Z)\\.json$/);
+      if (!match) return false;
+      const iso = match[1].replace(/^(\\d{4}-\\d{2}-\\d{2})T(\\d{2})-(\\d{2})-(\\d{2})-(\\d{3})Z$/, "$1T$2:$3:$4.$5Z");
+      const timestamp = Date.parse(iso);
+      return Number.isFinite(timestamp) && timestamp < cutoff;
+    }).map(object => object.key);
+    if (expiredKeys.length) {
+      await env.BACKUPS.delete(expiredKeys);
+      deleted += expiredKeys.length;
+    }
+    cursor = page.truncated ? page.cursor : undefined;
+  } while (cursor);
+  return { deleted, retention_days: BACKUP_RETENTION_DAYS };
+}
+
 function json(data, status = 200, headers = {}) {
   return new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...headers } });
 }
@@ -49,7 +72,10 @@ function allowedOrigin(origin) {
 
 export default {
   async scheduled(controller, env, ctx) {
-    ctx.waitUntil(createDatabaseBackup(env, controller.scheduledTime));
+    ctx.waitUntil((async () => {
+      await createDatabaseBackup(env, controller.scheduledTime);
+      await pruneOldDatabaseBackups(env, controller.scheduledTime);
+    })());
   },
   async fetch(request, env) {
     const url = new URL(request.url);
