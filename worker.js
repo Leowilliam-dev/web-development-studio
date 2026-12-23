@@ -44,9 +44,10 @@ async function pruneOldDatabaseBackups(env, now = Date.now()) {
   do {
     const page = await env.BACKUPS.list({ prefix: "daily/", limit: 1000, ...(cursor ? { cursor } : {}) });
     const expiredKeys = (page.objects || []).filter(object => {
-      const match = object.key.match(/^daily\\/(\\d{4}-\\d{2}-\\d{2}T\\d{2}-\\d{2}-\\d{2}-\\d{3}Z)\\.json$/);
-      if (!match) return false;
-      const iso = match[1].replace(/^(\\d{4}-\\d{2}-\\d{2})T(\\d{2})-(\\d{2})-(\\d{2})-(\\d{3})Z$/, "$1T$2:$3:$4.$5Z");
+      if (!object.key.startsWith("daily/") || !object.key.endsWith(".json")) return false;
+      const stamp = object.key.slice(6, -5);
+      if (stamp.length !== 24) return false;
+      const iso = stamp.slice(0, 10) + "T" + stamp.slice(11, 13) + ":" + stamp.slice(14, 16) + ":" + stamp.slice(17, 19) + "." + stamp.slice(20, 23) + "Z";
       const timestamp = Date.parse(iso);
       return Number.isFinite(timestamp) && timestamp < cutoff;
     }).map(object => object.key);
