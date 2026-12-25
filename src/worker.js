@@ -29,6 +29,13 @@ async function hashIp(ip) {
 }
 
 async function handleEnquiry(request, env) {
+  const requestId = request.headers.get("CF-Ray") || crypto.randomUUID();
+  console.log("enquiry.request_started", {
+    requestId,
+    method: request.method,
+    contentType: request.headers.get("Content-Type") || "missing"
+  });
+
   if (request.method !== "POST") {
     return json({ error: "Method not allowed." }, 405);
   }
@@ -58,10 +65,15 @@ async function handleEnquiry(request, env) {
     return json({ error: "Invalid form submission." }, 400);
   }
 
-  // Quietly accept bot-filled honeypot submissions without storing them.
   if (cleanText(body.website, 200)) {
+    console.warn("enquiry.honeypot_triggered", { requestId });
+    if (env.APP_ENV === "development") {
+      return json({ error: "The hidden anti-spam field was filled. Leave it empty and try again." }, 400);
+    }
     return json({ message: "Thank you. Your enquiry has been received." });
   }
+
+  console.log("enquiry.validation_started", { requestId });
 
   const name = cleanText(body.name, 100);
   const email = cleanText(body.email, 254).toLowerCase();
@@ -79,6 +91,7 @@ async function handleEnquiry(request, env) {
   if (details.length < 10) return json({ error: "Please add a little more detail about the service you need." }, 400);
 
   if (!env.DB) {
+    console.error("enquiry.database_binding_missing", { requestId });
     return json({ error: "The enquiry service is not configured yet. Please try again later." }, 503);
   }
 
@@ -87,6 +100,7 @@ async function handleEnquiry(request, env) {
   const now = Math.floor(Date.now() / 1000);
 
   try {
+    console.log("enquiry.rate_limit_check_started", { requestId });
     await env.DB.prepare(
       `INSERT INTO submission_rate_limits (ip_hash, window_start, request_count)
        VALUES (?, ?, 1)
@@ -103,14 +117,24 @@ async function handleEnquiry(request, env) {
       return json({ error: "Too many attempts. Please wait before sending another enquiry." }, 429);
     }
 
-    await env.DB.prepare(
+    console.log("enquiry.database_insert_started", { requestId });
+    const insertResult = await env.DB.prepare(
       `INSERT INTO enquiries (name, email, phone, service, property, preferred_date, details)
        VALUES (?, ?, ?, ?, ?, ?, ?)`
     ).bind(name, email, phone, service, property, preferredDate || null, details).run();
 
+    console.log("enquiry.saved", {
+      requestId,
+      success: insertResult.success,
+      changes: insertResult.meta?.changes ?? null
+    });
     return json({ message: "Thank you. Your enquiry has been received." }, 201);
   } catch (error) {
-    console.error("Enquiry submission failed:", error);
+    console.error("enquiry.database_operation_failed", {
+      requestId,
+      errorName: error?.name || "Error",
+      errorMessage: String(error?.message || "Unknown database error").slice(0, 300)
+    });
     return json({ error: "We could not save your enquiry just now. Please try again later." }, 500);
   }
 }
