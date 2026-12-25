@@ -90,9 +90,50 @@
     <section class="contact section" id="contact">
       <span class="eyebrow">READY FOR A FRESH START?</span>
       <h2>Let's make your space<br>feel its best.</h2>
-      <p>Tell us what you need and explore how a thoughtful cleaning service could work for your space.</p>
-      <a href="mailto:hello@northstar-demo.example" class="primary-btn">Request a quote →</a>
-      <small>Portfolio demonstration — contact details are placeholders.</small>
+      <p>Share a few details about your space and the cleaning service you are considering.</p>
+      <form id="enquiryForm" class="enquiry-form">
+        <div class="form-row">
+          <label>Full name
+            <input name="name" type="text" autocomplete="name" maxlength="100" required>
+          </label>
+          <label>Email address
+            <input name="email" type="email" autocomplete="email" maxlength="254" required>
+          </label>
+        </div>
+        <div class="form-row">
+          <label>Phone number <span>(optional)</span>
+            <input name="phone" type="tel" autocomplete="tel" maxlength="32">
+          </label>
+          <label>Service required
+            <select name="service" required>
+              <option value="">Choose a service</option>
+              <option value="Home cleaning">Home cleaning</option>
+              <option value="Office cleaning">Office cleaning</option>
+              <option value="Deep cleaning">Deep cleaning</option>
+              <option value="Other">Other / not sure yet</option>
+            </select>
+          </label>
+        </div>
+        <div class="form-row">
+          <label>Property type <span>(optional)</span>
+            <input name="property" type="text" maxlength="120" placeholder="e.g. apartment, house, office">
+          </label>
+          <label>Preferred date <span>(optional)</span>
+            <input name="preferredDate" type="date">
+          </label>
+        </div>
+        <label>How can we help?
+          <textarea name="details" rows="5" minlength="10" maxlength="2000" required placeholder="Tell us a little about the space and the service you need."></textarea>
+        </label>
+        <div class="form-trap" aria-hidden="true">
+          <label>Leave this field empty
+            <input name="website" type="text" tabindex="-1" autocomplete="off">
+          </label>
+        </div>
+        <button class="primary-btn form-submit" type="submit">Send enquiry</button>
+        <p id="formStatus" class="form-status" role="status" aria-live="polite"></p>
+      </form>
+      <small>Development preview only. Use fictional test details; this form is not for real cleaning bookings.</small>
     </section>
   </main>
   <footer class="footer">
