@@ -19,16 +19,9 @@ function isValidDate(value) {
   return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
 
-async function hashIp(ip, secret) {
-  const key = await crypto.subtle.importKey(
-    "raw",
-    new TextEncoder().encode(secret),
-    { name: "HMAC", hash: "SHA-256" },
-    false,
-    ["sign"]
-  );
-  const signature = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(ip));
-  return Array.from(new Uint8Array(signature), (byte) => byte.toString(16).padStart(2, "0")).join("");
+async function hashIp(ip) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(ip));
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
 async function handleEnquiry(request, env) {
@@ -81,12 +74,12 @@ async function handleEnquiry(request, env) {
   if (!isValidDate(preferredDate)) return json({ error: "Please choose a valid preferred date." }, 400);
   if (details.length < 10) return json({ error: "Please add a little more detail about the service you need." }, 400);
 
-  if (!env.DB || !env.RATE_LIMIT_SECRET) {
+  if (!env.DB) {
     return json({ error: "The enquiry service is not configured yet. Please try again later." }, 503);
   }
 
   const ip = request.headers.get("CF-Connecting-IP") || "unknown";
-  const ipHash = await hashIp(ip, env.RATE_LIMIT_SECRET);
+  const ipHash = await hashIp(ip);
   const now = Math.floor(Date.now() / 1000);
 
   try {
