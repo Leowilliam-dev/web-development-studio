@@ -41,14 +41,20 @@ async function handleEnquiry(request, env) {
     return json({ error: "Request origin not allowed." }, 403);
   }
 
-  const contentLength = Number(request.headers.get("Content-Length") || 0);
-  if (contentLength > 8192) return json({ error: "The submitted form is too large." }, 413);
+  if (!(request.headers.get("Content-Type") || "").toLowerCase().includes("application/json")) {
+    return json({ error: "Please submit the form using the website." }, 415);
+  }
 
+  let rawBody;
   let body;
   try {
-    body = await request.json();
+    rawBody = await request.text();
+    if (new TextEncoder().encode(rawBody).byteLength > 8192) {
+      return json({ error: "The submitted form is too large." }, 413);
+    }
+    body = JSON.parse(rawBody);
   } catch {
-    return json({ error: "Please submit the form using the website." }, 400);
+    return json({ error: "Please submit a valid form." }, 400);
   }
 
   if (!body || typeof body !== "object" || Array.isArray(body)) {
@@ -71,7 +77,6 @@ async function handleEnquiry(request, env) {
 
   if (name.length < 2) return json({ error: "Please enter your full name." }, 400);
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ error: "Please enter a valid email address." }, 400);
-  if (phone.length > 32) return json({ error: "Please check the phone number." }, 400);
   if (!allowedServices.has(service)) return json({ error: "Please choose a service." }, 400);
   if (!isValidDate(preferredDate)) return json({ error: "Please choose a valid preferred date." }, 400);
   if (details.length < 10) return json({ error: "Please add a little more detail about the service you need." }, 400);
