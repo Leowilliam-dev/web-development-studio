@@ -79,7 +79,7 @@ if (quoteForm && formStatus) {
     } finally {
       if (submitButton) {
         submitButton.disabled = false;
-        submitButton.innerHTML = 'Test enquiry form <span>↗</span>';
+        submitButton.innerHTML = 'Submit sample enquiry <span>↗</span>';
       }
     }
   });
