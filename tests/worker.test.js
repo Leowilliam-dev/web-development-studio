@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import worker from "../worker.js";
 
 const allowedOrigin = "https://northstar-functional-practice-web-development-studio.w7543562.workers.dev";
+const adminEmail = "w7543562@gmail.com";
 
 function request(path, { method = "GET", headers = {}, body } = {}) {
   return new Request("https://northstar-test.example" + path, {
@@ -10,6 +11,68 @@ function request(path, { method = "GET", headers = {}, body } = {}) {
     headers,
     ...(body === undefined ? {} : { body })
   });
+}
+
+function jsonRequest(body, extraHeaders = {}) {
+  return request("/api/enquiries", {
+    method: "POST",
+    headers: {
+      Origin: allowedOrigin,
+      "content-type": "application/json",
+      "CF-Connecting-IP": "203.0.113.10",
+      ...extraHeaders
+    },
+    body: JSON.stringify(body)
+  });
+}
+
+function validEnquiry(overrides = {}) {
+  return {
+    name: "Sample Customer",
+    email: "sample@example.test",
+    phone: "08000000000",
+    service: "Home cleaning",
+    property: "House",
+    date: "2027-01-15",
+    details: "This is a fictional sample enquiry.",
+    ...overrides
+  };
+}
+
+function makeDb({ rate = { request_count: 1, window_start: Math.floor(Date.now() / 1000) }, existing = { status: "new" } } = {}) {
+  const calls = [];
+  const db = {
+    calls,
+    prepare(sql) {
+      const statement = {
+        sql,
+        values: [],
+        bind(...values) { this.values = values; return this; },
+        async first() {
+          calls.push({ method: "first", sql, values: this.values });
+          if (sql.includes("RETURNING request_count")) return rate;
+          if (sql.includes("SELECT status FROM enquiries")) return existing;
+          return null;
+        },
+        async all() {
+          calls.push({ method: "all", sql, values: this.values });
+          if (sql.includes("FROM enquiries")) return { results: [{ id: 7, name: "Sample Customer", status: "new" }] };
+          if (sql.includes("FROM enquiry_audit_log")) return { results: [{ id: 1, enquiry_id: 7, new_status: "contacted" }] };
+          return { results: [] };
+        },
+        async run() {
+          calls.push({ method: "run", sql, values: this.values });
+          return { success: true };
+        }
+      };
+      return statement;
+    },
+    async batch(statements) {
+      calls.push({ method: "batch", statements: statements.map(s => ({ sql: s.sql, values: s.values })) });
+      return [];
+    }
+  };
+  return db;
 }
 
 test("health endpoint returns the training service status", async () => {
@@ -77,33 +140,129 @@ test("enquiry endpoint rejects malformed JSON", async () => {
 });
 
 test("enquiry endpoint rejects invalid submission fields before database access", async () => {
-  const response = await worker.fetch(request("/api/enquiries", {
-    method: "POST",
-    headers: {
-      Origin: allowedOrigin,
-      "content-type": "application/json"
-    },
-    body: JSON.stringify({
-      name: "A",
-      email: "invalid",
-      service: "Unknown",
-      property: "Unknown",
-      details: "short"
-    })
-  }), {});
+  const db = makeDb();
+  const response = await worker.fetch(jsonRequest(validEnquiry({ name: "A" })), { DB: db });
   assert.equal(response.status, 400);
   assert.match((await response.json()).error, /at least 2 characters/);
+  assert.equal(db.calls.length, 0);
 });
 
 test("honeypot submissions receive a neutral success without database access", async () => {
-  const response = await worker.fetch(request("/api/enquiries", {
-    method: "POST",
-    headers: {
-      Origin: allowedOrigin,
-      "content-type": "application/json"
-    },
-    body: JSON.stringify({ website: "bot-filled-this" })
-  }), {});
+  const db = makeDb();
+  const response = await worker.fetch(jsonRequest({ website: "bot-filled-this" }), { DB: db });
   assert.equal(response.status, 200);
   assert.equal((await response.json()).ok, true);
+  assert.equal(db.calls.length, 0);
+});
+
+test("valid enquiry is rate-checked and inserted into the practice database", async () => {
+  const db = makeDb();
+  const response = await worker.fetch(jsonRequest(validEnquiry()), { DB: db });
+  assert.equal(response.status, 201);
+  assert.equal((await response.json()).ok, true);
+  const insert = db.calls.find(call => call.method === "run" && call.sql.includes("INSERT INTO enquiries"));
+  assert.ok(insert, "expected an enquiry INSERT statement");
+  assert.deepEqual(insert.values, [
+    "Sample Customer", "sample@example.test", "08000000000",
+    "Home cleaning", "House", "2027-01-15",
+    "This is a fictional sample enquiry."
+  ]);
+});
+
+test("rate-limited enquiry returns HTTP 429 and Retry-After", async () => {
+  const db = makeDb({
+    rate: { request_count: 6, window_start: Math.floor(Date.now() / 1000) }
+  });
+  const response = await worker.fetch(jsonRequest(validEnquiry()), { DB: db });
+  assert.equal(response.status, 429);
+  assert.ok(Number(response.headers.get("retry-after")) >= 1);
+  assert.equal(db.calls.some(call => call.sql?.includes("INSERT INTO enquiries")), false);
+});
+
+test("admin enquiries endpoint returns the database results", async () => {
+  const db = makeDb();
+  const response = await worker.fetch(request("/admin/api/enquiries"), { DB: db });
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.ok, true);
+  assert.equal(body.enquiries[0].id, 7);
+});
+
+test("admin audit-log endpoint returns audit events", async () => {
+  const db = makeDb();
+  const response = await worker.fetch(request("/admin/api/audit-log"), { DB: db });
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.ok, true);
+  assert.equal(body.events[0].enquiry_id, 7);
+});
+
+test("admin status update validates status values", async () => {
+  const response = await worker.fetch(request("/admin/api/enquiries/7", {
+    method: "PATCH",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ status: "invalid" })
+  }), {});
+  assert.equal(response.status, 400);
+});
+
+test("admin status update writes the status and audit record together", async () => {
+  const db = makeDb({ existing: { status: "new" } });
+  const response = await worker.fetch(request("/admin/api/enquiries/7", {
+    method: "PATCH",
+    headers: {
+      "content-type": "application/json",
+      "Cf-Access-Authenticated-User-Email": adminEmail
+    },
+    body: JSON.stringify({ status: "contacted" })
+  }), { DB: db });
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).ok, true);
+  const batch = db.calls.find(call => call.method === "batch");
+  assert.equal(batch.statements.length, 2);
+  assert.match(batch.statements[0].sql, /UPDATE enquiries SET status/);
+  assert.match(batch.statements[1].sql, /INSERT INTO enquiry_audit_log/);
+  assert.deepEqual(batch.statements[0].values, ["contacted", 7]);
+  assert.deepEqual(batch.statements[1].values, [7, "new", "contacted", adminEmail]);
+});
+
+test("admin status update reports missing enquiries", async () => {
+  const db = makeDb({ existing: null });
+  const response = await worker.fetch(request("/admin/api/enquiries/999", {
+    method: "PATCH",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ status: "closed" })
+  }), { DB: db });
+  assert.equal(response.status, 404);
+});
+
+test("manual backup rejects requests without the authorised admin identity", async () => {
+  const response = await worker.fetch(request("/admin/api/backup", { method: "POST" }), {});
+  assert.equal(response.status, 403);
+});
+
+test("manual backup writes a JSON backup to the configured bucket for the authorised admin", async () => {
+  const db = {
+    prepare(sql) {
+      return {
+        bind() { return this; },
+        async first() { return { sql: "CREATE TABLE sample (id INTEGER)" }; },
+        async all() { return { results: [{ id: 1 }] }; }
+      };
+    }
+  };
+  const uploads = [];
+  const backups = {
+    async put(key, value, options) { uploads.push({ key, value, options }); }
+  };
+  const response = await worker.fetch(request("/admin/api/backup", {
+    method: "POST",
+    headers: { "Cf-Access-Authenticated-User-Email": adminEmail }
+  }), { DB: db, BACKUPS: backups });
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).ok, true);
+  assert.equal(uploads.length, 1);
+  const backup = JSON.parse(uploads[0].value);
+  assert.equal(backup.format, "northstar-d1-json-backup-v1");
+  assert.equal(Object.keys(backup.tables).length, 3);
 });
