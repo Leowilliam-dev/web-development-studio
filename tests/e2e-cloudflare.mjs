@@ -50,7 +50,18 @@ const created = await call("/api/enquiries", {
 assert.equal(created.response.status, 201, `enquiry insert failed: ${JSON.stringify(created.data)}`);
 assert.equal(created.data.ok, true);
 
-// The service token authenticates to Cloudflare Access, but does not grant admin identity.
+// A service token satisfies the integration Access policy but must not grant administrator access.
+for (const [label, path, options] of [
+  ["admin enquiry list", "/admin/api/enquiries", {}],
+  ["admin audit log", "/admin/api/audit-log", {}],
+  ["admin status update", "/admin/api/enquiries/1", { method: "PATCH", body: { status: "contacted" } }],
+  ["admin backup", "/admin/api/backup", { method: "POST" }]
+]) {
+  const result = await call(path, options);
+  assert.equal(result.response.status, 403, `service token must not access ${label}: ${JSON.stringify(result.data)}`);
+  assert.match(result.data.error, /Administrator access required/i);
+}
+
 const backup = await call("/admin/api/backup", { method: "POST" });
 assert.equal(backup.response.status, 403, `service token must not grant admin access: ${JSON.stringify(backup.data)}`);
 assert.match(backup.data.error, /Administrator access required/i);
@@ -62,7 +73,7 @@ console.log(JSON.stringify({
     "Cloudflare Access blocks requests without service token",
     "service token authenticates health endpoint",
     "authenticated request inserts a synthetic D1 enquiry",
-    "service token alone cannot access administrator backup"
+    "service token cannot access admin enquiry list, audit log, status update, or backup"
   ],
   synthetic_email: email
 }, null, 2));
