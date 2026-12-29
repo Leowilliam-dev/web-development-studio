@@ -21,7 +21,7 @@ async function call(path, { method = "GET", body, admin = false } = {}) {
 }
 
 const health = await call("/api/health");
-assert.equal(health.response.status, 200, "health endpoint should return 200");
+assert.equal(health.response.status, 200, `health endpoint returned ${health.response.status}: ${String(health.data).slice(0, 500)}`);
 assert.equal(health.data.mode, "training-only");
 
 const created = await call("/api/enquiries", {
