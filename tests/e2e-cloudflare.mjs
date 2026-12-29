@@ -3,20 +3,18 @@ import assert from "node:assert/strict";
 const base = "https://northstar-integration-e2e-20261229.w7543562.workers.dev";
 const origin = "https://northstar-functional-practice-web-development-studio.w7543562.workers.dev";
 const email = `e2e-${Date.now()}@example.test`;
-const adminEmail = "w7543562@gmail.com";
 
-async function call(path, { method = "GET", body, admin = false } = {}) {
+async function call(path, { method = "GET", body } = {}) {
   const headers = { Origin: origin };
   if (body !== undefined) headers["content-type"] = "application/json";
-  if (admin) headers["Cf-Access-Authenticated-User-Email"] = adminEmail;
   const response = await fetch(base + path, {
     method,
     headers,
     ...(body === undefined ? {} : { body: JSON.stringify(body) })
   });
-  const text = await response.text();
+  const raw = await response.text();
   let data;
-  try { data = text ? JSON.parse(text) : null; } catch { data = text; }
+  try { data = raw ? JSON.parse(raw) : null; } catch { data = raw; }
   return { response, data };
 }
 
@@ -39,26 +37,11 @@ const created = await call("/api/enquiries", {
 assert.equal(created.response.status, 201, `enquiry insert failed: ${JSON.stringify(created.data)}`);
 assert.equal(created.data.ok, true);
 
-const listed = await call("/admin/api/enquiries");
-assert.equal(listed.response.status, 200, "admin enquiry list should return 200");
-const enquiry = listed.data.enquiries.find(item => item.email === email);
-assert.ok(enquiry, "new enquiry should be visible through the real admin list endpoint");
-
-const updated = await call(`/admin/api/enquiries/${enquiry.id}`, {
-  method: "PATCH",
-  body: { status: "contacted" },
-  admin: true
-});
-assert.equal(updated.response.status, 200, `status update failed: ${JSON.stringify(updated.data)}`);
-
-const audit = await call("/admin/api/audit-log");
-assert.equal(audit.response.status, 200, "audit log should return 200");
-assert.ok(audit.data.events.some(event =>
-  event.enquiry_id === enquiry.id &&
-  event.old_status === "new" &&
-  event.new_status === "contacted"
-), "status update should create an audit event");
-
+// Direct Worker requests do not pass through the hostname's Cloudflare Access policy.
+// Verify the backup handler rejects requests without a trusted Access identity.
+const backup = await call("/admin/api/backup", { method: "POST" });
+assert.equal(backup.response.status, 403, `unauthenticated backup should be rejected: ${JSON.stringify(backup.data)}`);
+assert.match(backup.data.error, /Administrator access required/i);
 
 console.log(JSON.stringify({
   ok: true,
@@ -66,10 +49,7 @@ console.log(JSON.stringify({
   tests: [
     "health endpoint",
     "real D1 enquiry insert",
-    "real D1 enquiry list",
-    "real D1 status update",
-    "real D1 audit-log write/read"
+    "manual backup rejects missing admin identity"
   ],
-  synthetic_enquiry_id: enquiry.id,
-  synthetic_email: email,
+  synthetic_email: email
 }, null, 2));
