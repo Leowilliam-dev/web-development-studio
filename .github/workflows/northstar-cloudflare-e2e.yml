@@ -1,6 +1,9 @@
 name: Northstar Worker security integration tests
 
 on:
+  push:
+    branches:
+      - northstar-functional-practice
   workflow_dispatch:
 
 permissions:
