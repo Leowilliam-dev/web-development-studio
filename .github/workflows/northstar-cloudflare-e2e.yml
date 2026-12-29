@@ -17,15 +17,8 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Check isolated test Worker availability
-        run: |
-          node --input-type=module -e '
-            const url = "https://northstar-integration-e2e-20261229.w7543562.workers.dev/api/health";
-            const response = await fetch(url);
-            if (!response.ok) {
-              console.error("The isolated test Worker is disabled or unavailable. Enable its workers.dev subdomain in Cloudflare before dispatching this workflow.");
-              process.exit(1);
-            }
-          '
       - name: Run real Worker integration checks
+        env:
+          CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
         run: node tests/e2e-cloudflare.mjs
