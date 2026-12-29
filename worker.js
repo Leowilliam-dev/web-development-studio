@@ -63,6 +63,9 @@ async function pruneOldDatabaseBackups(env, now = Date.now()) {
 function json(data, status = 200, headers = {}) {
   return new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...headers } });
 }
+function isAdministrator(request) {
+  return (request.headers.get("Cf-Access-Authenticated-User-Email") || "").trim().toLowerCase() === "w7543562@gmail.com";
+}
 function allowedOrigin(origin) {
   if (!origin) return false;
   try {
@@ -81,10 +84,12 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
-    // Manual backup is protected by Cloudflare Access on /admin and an explicit admin identity check.
+    // Every admin API route requires the expected identity from Cloudflare Access.
+    if (url.pathname.startsWith("/admin/api/") && !isAdministrator(request)) {
+      return json({ error: "Administrator access required." }, 403);
+    }
+
     if (url.pathname === "/admin/api/backup" && request.method === "POST") {
-      const actor = (request.headers.get("Cf-Access-Authenticated-User-Email") || "").toLowerCase();
-      if (actor !== "w7543562@gmail.com") return json({ error: "Administrator access required." }, 403);
       try {
         const result = await createDatabaseBackup(env, Date.now());
         return json({ ok: true, backup: result });
@@ -93,7 +98,6 @@ export default {
       }
     }
 
-    // These routes are covered by the Cloudflare Access application on /admin.
     if (url.pathname === "/admin/api/audit-log" && request.method === "GET") {
       try {
         const result = await env.DB.prepare(
