@@ -1,0 +1,26 @@
+name: Northstar practice tests
+
+on:
+  push:
+    branches:
+      - northstar-functional-practice
+  pull_request:
+    branches:
+      - northstar-functional-practice
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Worker request tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out practice branch
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run tests
+        run: npm test
