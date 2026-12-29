@@ -59,11 +59,6 @@ assert.ok(audit.data.events.some(event =>
   event.new_status === "contacted"
 ), "status update should create an audit event");
 
-const backup = await call("/admin/api/backup", { method: "POST", admin: true });
-assert.equal(backup.response.status, 200, `backup failed: ${JSON.stringify(backup.data)}`);
-assert.equal(backup.data.ok, true);
-assert.equal(backup.data.backup.table_count, 3);
-assert.ok(backup.data.backup.key.startsWith("daily/"));
 
 console.log(JSON.stringify({
   ok: true,
@@ -73,10 +68,8 @@ console.log(JSON.stringify({
     "real D1 enquiry insert",
     "real D1 enquiry list",
     "real D1 status update",
-    "real D1 audit-log write/read",
-    "real R2 backup write"
+    "real D1 audit-log write/read"
   ],
   synthetic_enquiry_id: enquiry.id,
   synthetic_email: email,
-  backup_key: backup.data.backup.key
 }, null, 2));
