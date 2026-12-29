@@ -1,0 +1,24 @@
+name: Northstar Cloudflare end-to-end tests
+
+on:
+  push:
+    branches:
+      - northstar-functional-practice
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  cloudflare-e2e:
+    name: Isolated Cloudflare D1 and R2 integration
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out practice branch
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run real Worker integration checks
+        run: node tests/e2e-cloudflare.mjs
