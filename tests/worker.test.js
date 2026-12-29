@@ -222,7 +222,9 @@ test("all admin API endpoints reject a different authenticated identity", async 
 
 test("admin enquiries endpoint returns the database results", async () => {
   const db = makeDb();
-  const response = await worker.fetch(request("/admin/api/enquiries"), { DB: db });
+  const response = await worker.fetch(request("/admin/api/enquiries", {
+    headers: { "Cf-Access-Authenticated-User-Email": adminEmail }
+  }), { DB: db });
   assert.equal(response.status, 200);
   const body = await response.json();
   assert.equal(body.ok, true);
@@ -231,7 +233,9 @@ test("admin enquiries endpoint returns the database results", async () => {
 
 test("admin audit-log endpoint returns audit events", async () => {
   const db = makeDb();
-  const response = await worker.fetch(request("/admin/api/audit-log"), { DB: db });
+  const response = await worker.fetch(request("/admin/api/audit-log", {
+    headers: { "Cf-Access-Authenticated-User-Email": adminEmail }
+  }), { DB: db });
   assert.equal(response.status, 200);
   const body = await response.json();
   assert.equal(body.ok, true);
@@ -241,7 +245,10 @@ test("admin audit-log endpoint returns audit events", async () => {
 test("admin status update validates status values", async () => {
   const response = await worker.fetch(request("/admin/api/enquiries/7", {
     method: "PATCH",
-    headers: { "content-type": "application/json" },
+    headers: {
+      "content-type": "application/json",
+      "Cf-Access-Authenticated-User-Email": adminEmail
+    },
     body: JSON.stringify({ status: "invalid" })
   }), {});
   assert.equal(response.status, 400);
@@ -271,7 +278,10 @@ test("admin status update reports missing enquiries", async () => {
   const db = makeDb({ existing: null });
   const response = await worker.fetch(request("/admin/api/enquiries/999", {
     method: "PATCH",
-    headers: { "content-type": "application/json" },
+    headers: {
+      "content-type": "application/json",
+      "Cf-Access-Authenticated-User-Email": adminEmail
+    },
     body: JSON.stringify({ status: "closed" })
   }), { DB: db });
   assert.equal(response.status, 404);
