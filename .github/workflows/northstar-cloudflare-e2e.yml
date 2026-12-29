@@ -1,4 +1,4 @@
-name: Northstar Cloudflare end-to-end tests
+name: Northstar Worker security integration tests
 
 on:
   workflow_dispatch:
@@ -8,7 +8,7 @@ permissions:
 
 jobs:
   cloudflare-e2e:
-    name: Isolated Cloudflare D1 and R2 integration
+    name: Isolated Worker API and authentication checks
     runs-on: ubuntu-latest
     steps:
       - name: Check out practice branch
