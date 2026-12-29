@@ -1,0 +1,8 @@
+{
+  "name": "northstar-functional-practice",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  }
+}
