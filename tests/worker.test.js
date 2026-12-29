@@ -179,6 +179,47 @@ test("rate-limited enquiry returns HTTP 429 and Retry-After", async () => {
   assert.equal(db.calls.some(call => call.sql?.includes("INSERT INTO enquiries")), false);
 });
 
+test("all admin API endpoints reject requests without the administrator identity", async () => {
+  const db = makeDb();
+  const cases = [
+    ["/admin/api/enquiries", "GET"],
+    ["/admin/api/audit-log", "GET"],
+    ["/admin/api/enquiries/7", "PATCH", { status: "contacted" }],
+    ["/admin/api/backup", "POST"]
+  ];
+  for (const [path, method, body] of cases) {
+    const response = await worker.fetch(request(path, {
+      method,
+      headers: { "content-type": "application/json" },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) })
+    }), { DB: db });
+    assert.equal(response.status, 403, `${method} ${path} must reject missing admin identity`);
+    assert.match((await response.json()).error, /Administrator access required/i);
+  }
+  assert.equal(db.calls.length, 0, "unauthorized requests must not reach the database");
+});
+
+test("all admin API endpoints reject a different authenticated identity", async () => {
+  const db = makeDb();
+  for (const [path, method, body] of [
+    ["/admin/api/enquiries", "GET"],
+    ["/admin/api/audit-log", "GET"],
+    ["/admin/api/enquiries/7", "PATCH", { status: "contacted" }],
+    ["/admin/api/backup", "POST"]
+  ]) {
+    const response = await worker.fetch(request(path, {
+      method,
+      headers: {
+        "content-type": "application/json",
+        "Cf-Access-Authenticated-User-Email": "not-the-admin@example.test"
+      },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) })
+    }), { DB: db });
+    assert.equal(response.status, 403, `${method} ${path} must reject a different identity`);
+  }
+  assert.equal(db.calls.length, 0, "unauthorized requests must not reach the database");
+});
+
 test("admin enquiries endpoint returns the database results", async () => {
   const db = makeDb();
   const response = await worker.fetch(request("/admin/api/enquiries"), { DB: db });
