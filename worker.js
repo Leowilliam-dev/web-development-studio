@@ -23,18 +23,51 @@ async function createDatabaseBackup(env, scheduledTime = Date.now()) {
     const rows = await env.DB.prepare("SELECT * FROM " + table).all();
     tables[table] = { schema: schema.sql, rows: rows.results || [] };
   }
+
+  const tablePlaceholders = tableNames.map(() => "?").join(", ");
+  const indexesResult = await env.DB.prepare(
+    "SELECT name, tbl_name, sql FROM sqlite_master WHERE type = 'index' AND tbl_name IN (" + tablePlaceholders + ") AND sql IS NOT NULL ORDER BY name"
+  ).bind(...tableNames).all();
+  const triggersResult = await env.DB.prepare(
+    "SELECT name, tbl_name, sql FROM sqlite_master WHERE type = 'trigger' AND tbl_name IN (" + tablePlaceholders + ") ORDER BY name"
+  ).bind(...tableNames).all();
+  const indexes = indexesResult.results || [];
+  const triggers = triggersResult.results || [];
+
   const backup = {
-    format: "northstar-d1-json-backup-v1",
+    format: "northstar-d1-json-backup-v2",
     database: "northstar-practice-enquiries",
     created_at: new Date(scheduledTime).toISOString(),
-    tables
+    tables,
+    indexes,
+    triggers
   };
+  const serialized = JSON.stringify(backup);
   const key = "daily/" + new Date(scheduledTime).toISOString().replace(/[:.]/g, "-") + ".json";
-  await env.BACKUPS.put(key, JSON.stringify(backup), {
+  await env.BACKUPS.put(key, serialized, {
     httpMetadata: { contentType: "application/json" },
-    customMetadata: { database: "northstar-practice-enquiries", format: "northstar-d1-json-backup-v1" }
+    customMetadata: { database: "northstar-practice-enquiries", format: "northstar-d1-json-backup-v2" }
   });
-  return { key, table_count: tableNames.length, row_counts: Object.fromEntries(tableNames.map(name => [name, tables[name].rows.length])) };
+
+  const uploaded = await env.BACKUPS.get(key);
+  if (!uploaded) throw new Error("Backup verification failed: uploaded object is missing");
+  const uploadedText = await uploaded.text();
+  if (uploadedText !== serialized) throw new Error("Backup verification failed: uploaded content does not match");
+  const verified = JSON.parse(uploadedText);
+  if (verified.format !== "northstar-d1-json-backup-v2" ||
+      Object.keys(verified.tables || {}).length !== tableNames.length ||
+      !Array.isArray(verified.indexes) || !Array.isArray(verified.triggers)) {
+    throw new Error("Backup verification failed: required backup sections are missing");
+  }
+
+  return {
+    key,
+    format: verified.format,
+    table_count: tableNames.length,
+    index_count: indexes.length,
+    trigger_count: triggers.length,
+    row_counts: Object.fromEntries(tableNames.map(name => [name, tables[name].rows.length]))
+  };
 }
 
 async function pruneOldDatabaseBackups(env, now = Date.now()) {
