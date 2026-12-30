@@ -302,7 +302,13 @@ test("manual backup writes a JSON backup to the configured bucket for the author
       return {
         bind() { return this; },
         async first() { return { sql: "CREATE TABLE sample (id INTEGER)" }; },
-        async all() { return { results: [{ id: 1 }] }; }
+        async all() {
+          if (sql.includes("sqlite_master") && sql.includes("type = 'index'")) {
+            return { results: [{ name: "idx_sample", tbl_name: "sample", sql: "CREATE INDEX idx_sample ON sample(id)" }] };
+          }
+          if (sql.includes("sqlite_master") && sql.includes("type = 'trigger'")) return { results: [] };
+          return { results: [{ id: 1 }] };
+        }
       };
     }
   };
