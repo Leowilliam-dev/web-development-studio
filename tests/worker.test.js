@@ -56,6 +56,10 @@ function makeDb({ rate = { request_count: 1, window_start: Math.floor(Date.now()
         },
         async all() {
           calls.push({ method: "all", sql, values: this.values });
+          if (sql.includes("sqlite_master") && sql.includes("type = 'index'")) {
+            return { results: [{ name: "idx_sample", tbl_name: "sample", sql: "CREATE INDEX idx_sample ON sample(id)" }] };
+          }
+          if (sql.includes("sqlite_master") && sql.includes("type = 'trigger'")) return { results: [] };
           if (sql.includes("FROM enquiries")) return { results: [{ id: 7, name: "Sample Customer", status: "new" }] };
           if (sql.includes("FROM enquiry_audit_log")) return { results: [{ id: 1, enquiry_id: 7, new_status: "contacted" }] };
           return { results: [] };
@@ -304,7 +308,11 @@ test("manual backup writes a JSON backup to the configured bucket for the author
   };
   const uploads = [];
   const backups = {
-    async put(key, value, options) { uploads.push({ key, value, options }); }
+    async put(key, value, options) { uploads.push({ key, value, options }); },
+    async get(key) {
+      const item = uploads.find(upload => upload.key === key);
+      return item ? { text: async () => item.value } : null;
+    }
   };
   const response = await worker.fetch(request("/admin/api/backup", {
     method: "POST",
@@ -314,6 +322,10 @@ test("manual backup writes a JSON backup to the configured bucket for the author
   assert.equal((await response.json()).ok, true);
   assert.equal(uploads.length, 1);
   const backup = JSON.parse(uploads[0].value);
-  assert.equal(backup.format, "northstar-d1-json-backup-v1");
+  assert.equal(backup.format, "northstar-d1-json-backup-v2");
   assert.equal(Object.keys(backup.tables).length, 3);
+  assert.equal(backup.indexes.length, 1);
+  assert.deepEqual(backup.triggers, []);
+  assert.equal(uploads[0].options.customMetadata.format, "northstar-d1-json-backup-v2");
+  assert.equal((await response.json()).backup.index_count, 1);
 });
