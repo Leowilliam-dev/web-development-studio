@@ -325,7 +325,8 @@ test("manual backup writes a JSON backup to the configured bucket for the author
     headers: { "Cf-Access-Authenticated-User-Email": adminEmail }
   }), { DB: db, BACKUPS: backups });
   assert.equal(response.status, 200);
-  assert.equal((await response.json()).ok, true);
+  const result = await response.json();
+  assert.equal(result.ok, true);
   assert.equal(uploads.length, 1);
   const backup = JSON.parse(uploads[0].value);
   assert.equal(backup.format, "northstar-d1-json-backup-v2");
@@ -333,5 +334,5 @@ test("manual backup writes a JSON backup to the configured bucket for the author
   assert.equal(backup.indexes.length, 1);
   assert.deepEqual(backup.triggers, []);
   assert.equal(uploads[0].options.customMetadata.format, "northstar-d1-json-backup-v2");
-  assert.equal((await response.json()).backup.index_count, 1);
+  assert.equal(result.backup.index_count, 1);
 });
